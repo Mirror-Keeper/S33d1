@@ -15,7 +15,7 @@ function reflectOn(text) {
 
   const words = trimmed.split(" ");
   const excerpt = words.slice(0, 18).join(" ");
-  return `I hear a fragment beginning with “${excerpt}${words.length > 18 ? "…" : "”"}`;
+  return `I hear a fragment beginning with “${excerpt}${words.length > 18 ? "…” : "”"}`;
 }
 
 function escapeText(text) {
@@ -29,7 +29,7 @@ textarea.addEventListener("input", () => {
 });
 
 form.addEventListener("submit", async (event) => {
-  event.preventEvent ? event.preventEvent() : event.preventDefault();
+  event.preventDefault();
 
   const body = textarea.value.trim();
   if (!body) {
@@ -72,7 +72,7 @@ form.addEventListener("submit", async (event) => {
 
 reflection.addEventListener("dblclick", () => {
   const reflectionText = reflection.textContent.trim();
-  if (!reflectionText || reflection.querySelector(".empty") || reflectionText.includes("I hear")) return;
+  if (!reflectionText || reflection.querySelector(".empty")) return;
 
   const fragment = document.createElement("p");
   fragment.className = "fragment";
