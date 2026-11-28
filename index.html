@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f1e8">
+  <title>M-K — Seed 001</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="mark">M-K / 001</p>
+      <h1>What would you like to leave here?</h1>
+      <p class="principle">Reflect without possessing.<br>Illuminate without directing.</p>
+    </header>
+
+    <section aria-labelledby="contribute-heading">
+      <h2 id="contribute-heading">Offer a fragment</h2>
+      <form id="fragment-form">
+        <label for="fragment">Your contribution</label>
+        <textarea id="fragment" name="body" maxlength="2000" required
+          placeholder="A thought, question, or image in words…"></textarea>
+        <div class="form-footer">
+          <span id="character-count">0 / 2000</span>
+          <button type="submit">Share publicly</button>
+        </div>
+      </form>
+      <p id="form-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section aria-labelledby="reflection-heading">
+      <h2 id="reflection-heading">Reflection</h2>
+      <blockquote id="reflection">
+        <span class="empty">A reflection appears here after you offer a fragment.</span>
+      </blockquote>
+    </section>
+
+    <section aria-labelledby="retained-heading">
+      <h2 id="retained-heading">Intentionally retained</h2>
+      <p class="section-note">Nothing is retained until you choose to keep a fragment.</p>
+      <div id="retained-list" aria-live="polite"></div>
+    </section>
+
+    <noscript>
+      <p>This page needs JavaScript to submit fragments or make a reflection.</p>
+    </noscript>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
