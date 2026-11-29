@@ -48,6 +48,7 @@ async function loadPublicFragments() {
         Authorization: `Bearer ${supabaseKey}`
       }
     });
+
     if (!response.ok) throw new Error(`Supabase request failed (${response.status})`);
 
     const fragments = await response.json();
@@ -64,6 +65,7 @@ async function loadPublicFragments() {
       item.textContent = typeof body === "string" ? body : "";
       return item;
     });
+
     fragmentsList.replaceChildren(...nodes);
     fragmentsStatus.textContent = "";
   } catch {
