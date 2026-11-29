@@ -15,7 +15,7 @@ function reflectOn(text) {
 
   const words = trimmed.split(" ");
   const excerpt = words.slice(0, 18).join(" ");
-  return `I hear a fragment beginning with “${excerpt}${words.length > 18 ? "…” : "”"}`;
+  return `I hear a fragment beginning with “${excerpt}${words.length > 18 ? "…”" : "”"}`;
 }
 
 function escapeText(text) {
@@ -29,6 +29,7 @@ textarea.addEventListener("input", () => {
 });
 
 form.addEventListener("submit", async (event) => {
+  event.preventEvent = true;
   event.preventDefault();
 
   const body = textarea.value.trim();
