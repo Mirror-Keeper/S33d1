@@ -4,6 +4,8 @@ const count = document.querySelector("#character-count");
 const status = document.querySelector("#form-status");
 const reflection = document.querySelector("#reflection");
 const retainedList = document.querySelector("#retained-list");
+const publicFragments = document.querySelector("#public-fragments");
+const publicWallStatus = document.querySelector("#public-wall-status");
 const submitButton = form.querySelector("button[type='submit']");
 
 const supabaseUrl = document.documentElement.dataset.supabaseUrl;
@@ -22,6 +24,68 @@ function escapeText(text) {
   const node = document.createElement("span");
   node.textContent = text;
   return node.innerHTML;
+}
+
+async function loadPublicFragments() {
+  if (!supabaseUrl || !supabaseKey) {
+    publicWallStatus.textContent = "The public fragment wall is unavailable until Supabase is configured. Local reflection is still available.";
+    publicFragments.replaceChildren();
+    return;
+  }
+
+  publicWallStatus.textContent = "Loading public fragments…";
+  publicFragments.replaceChildren();
+
+  const query = new URLSearchParams({
+    select: "id,body,created_at",
+    order: "created_at.desc",
+    limit: "50"
+  });
+
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/fragments?${query}`, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`
+      }
+    });
+
+    if (!response.ok) throw new Error(`Unable to load fragments (${response.status})`);
+
+    const fragments = await response.json();
+    if (!Array.isArray(fragments)) throw new Error("Unexpected fragments response");
+
+    if (fragments.length === 0) {
+      publicWallStatus.textContent = "No public fragments yet. You can be the first to share one.";
+      return;
+    }
+
+    const fragmentElements = fragments.map((item) => {
+      const article = document.createElement("article");
+      article.className = "fragment";
+
+      const body = document.createElement("p");
+      body.textContent = typeof item.body === "string" ? item.body : "";
+      article.append(body);
+
+      if (item.created_at) {
+        const date = document.createElement("time");
+        date.dateTime = item.created_at;
+        const parsedDate = new Date(item.created_at);
+        date.textContent = Number.isNaN(parsedDate.getTime())
+          ? ""
+          : parsedDate.toLocaleString();
+        if (date.textContent) article.append(date);
+      }
+
+      return article;
+    });
+
+    publicFragments.replaceChildren(...fragmentElements);
+    publicWallStatus.textContent = `Showing ${fragments.length} public fragment${fragments.length === 1 ? "" : "s"}.`;
+  } catch (error) {
+    publicWallStatus.textContent = "The public fragments could not be loaded. Please try again later.";
+  }
 }
 
 textarea.addEventListener("input", () => {
@@ -64,6 +128,7 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(`Unable to share (${response.status})`);
 
     status.textContent = "Shared publicly as an anonymous fragment.";
+    await loadPublicFragments();
   } catch (error) {
     status.textContent = "The fragment could not be shared. Your reflection remains available here.";
   } finally {
@@ -84,3 +149,5 @@ reflection.addEventListener("dblclick", () => {
 if (!supabaseUrl || !supabaseKey) {
   status.textContent = "Local preview: configure Supabase to enable public sharing.";
 }
+
+loadPublicFragments();
