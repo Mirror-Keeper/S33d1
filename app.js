@@ -8,9 +8,13 @@ const fragmentsStatus = document.querySelector("#fragments-status");
 const fragmentsList = document.querySelector("#fragments-list");
 const submitButton = form.querySelector("button[type='submit']");
 
-const supabaseUrl = document.documentElement.dataset.supabaseUrl;
-const supabaseKey = document.documentElement.dataset.supabaseAnonKey;
+const supabaseUrl = (document.documentElement.dataset.supabaseUrl || "")
+  .trim()
+  .replace(/\/+$/, "");
+const supabaseKey = (document.documentElement.dataset.supabaseAnonKey || "").trim();
 const fragmentLimit = 50;
+const retainedReflections = new Set();
+let isSubmitting = false;
 
 function reflectOn(text) {
   const trimmed = text.trim().replace(/\s+/g, " ");
@@ -38,15 +42,12 @@ async function loadPublicFragments() {
   });
 
   try {
-    const response = await fetch(
-      `${supabaseUrl.replace(/\/$/, "")}/rest/v1/fragments?${query}`,
-      {
-        headers: {
-          apikey: supabaseKey,
-          Authorization: `Bearer ${supabaseKey}`
-        }
+    const response = await fetch(`${supabaseUrl}/rest/v1/fragments?${query}`, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`
       }
-    );
+    });
     if (!response.ok) throw new Error(`Supabase request failed (${response.status})`);
 
     const fragments = await response.json();
@@ -77,6 +78,7 @@ textarea.addEventListener("input", () => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (isSubmitting) return;
 
   const body = textarea.value.trim();
   if (!body) {
@@ -92,6 +94,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  isSubmitting = true;
   submitButton.disabled = true;
   status.textContent = "Sharing…";
 
@@ -111,21 +114,23 @@ form.addEventListener("submit", async (event) => {
 
     status.textContent = "Shared publicly as an anonymous fragment.";
     await loadPublicFragments();
-  } catch (error) {
+  } catch {
     status.textContent = "The fragment could not be shared. Your reflection remains available here.";
   } finally {
+    isSubmitting = false;
     submitButton.disabled = false;
   }
 });
 
 reflection.addEventListener("dblclick", () => {
   const reflectionText = reflection.textContent.trim();
-  if (!reflectionText || reflection.querySelector(".empty")) return;
+  if (!reflectionText || reflection.querySelector(".empty") || retainedReflections.has(reflectionText)) return;
 
   const fragment = document.createElement("p");
   fragment.className = "fragment";
   fragment.textContent = reflectionText;
   retainedList.append(fragment);
+  retainedReflections.add(reflectionText);
 });
 
 if (!supabaseUrl || !supabaseKey) {
