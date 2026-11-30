@@ -12,6 +12,16 @@ accepts anonymous public reads and inserts.
 The first implementation is a dependency-free static page: no build step, account
 system, or server process.
 
+## Conceptual map
+
+- **S33D** — the overall project.
+- **M-K** — the reflective application.
+- **Existing functionality**
+  - Public fragments
+  - Reflection engine
+- **Conceptual framework** — Living Systems Block.
+- **Future concept** — [00II Temple](docs/00II-temple.md), an exploratory concept that is not part of existing functionality.
+
 ## Preview locally
 
 Serve the repository with any static HTTP server:
