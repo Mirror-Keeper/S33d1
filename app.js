@@ -104,7 +104,9 @@ form.addEventListener("submit", async (event) => {
   }
 
   reflection.innerHTML = escapeText(reflectOn(body));
-
+if (window.renderLanguageProfile) {
+  window.renderLanguageProfile(body);
+}
   if (!supabaseUrl || !supabaseKey) {
     status.textContent = "This reflection is local only; the Supabase connection is not configured.";
     return;
