@@ -47,3 +47,10 @@ These are design possibilities, not a feature list or a promise of implementatio
 ## Boundaries
 
 Temple should not be framed as an oracle, a source of guaranteed truth, or a substitute for a participant’s judgment. It should not claim to infer private intentions that have not been expressed.
+Any future implementation should make its limits legible and respect the participant’s control over participation and disclosure. The concept does not, by itself, specify how those commitments would be implemented.
+
+## Relationship to the project
+
+Temple is a future-facing concept for S33D / Mirror Keeper. Its place in the project, practical form, and relationship to any existing functionality remain open to exploration.
+
+**Nothing in this document implies that Temple is currently implemented.**
