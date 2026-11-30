@@ -46,4 +46,4 @@ These are design possibilities, not a feature list or a promise of implementatio
 
 ## Boundaries
 
-Temple should not be framed as an oracle, a source
+Temple should not be framed as an oracle, a source of guaranteed truth, or a substitute for a participant’s judgment. It should not claim to infer private intentions that have not been expressed.
