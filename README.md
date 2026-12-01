@@ -20,6 +20,7 @@ system, or server process.
   - Public fragments
   - Reflection engine
 - **002 — The Living Systems Block** — A conceptual framework for examining interconnected systems through participation, reflection, and revision. Not yet implemented as a separate feature.
+- **003 — The Reflection Engine** — A framework for observing submitted language and offering reflection without defining the contributor. Existing functionality is limited to local excerpt reflection and rule-based lexical observations.
 - **Future concept** — [00II Temple](docs/00II-temple.md), an exploratory concept that is not part of existing functionality.
 
 ## Preview locally
