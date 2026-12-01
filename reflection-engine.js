@@ -139,6 +139,24 @@ function findContrastMarkers(text) {
       observations.push("No repeated content words were detected by this simple check.");
     }
 
+const repeatedPhrases = findRepeatedPhrases(sentences);
+
+if (repeatedPhrases.length > 0) {
+  observations.push(
+    `Repeated phrases: ${repeatedPhrases
+      .map(([phrase, count]) => `${phrase} (${count})`)
+      .join(", ")}.`
+  );
+}
+
+const contrastMarkers = findContrastMarkers(clean);
+
+if (contrastMarkers.length > 0) {
+  observations.push(
+    `Explicit contrast markers: ${contrastMarkers.join(", ")}.`
+  );
+}
+    
     if (firstPerson === 0 && secondPerson === 0) {
       observations.push(
         "No first-person or second-person pronouns were detected."
