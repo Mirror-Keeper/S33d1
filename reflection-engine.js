@@ -10,6 +10,53 @@
     "it's", "our", "out", "all", "one"
   ]);
 
+  function findRepeatedPhrases(sentences) {
+  const frequencies = new Map();
+
+  sentences.forEach(sentence => {
+    const tokens = (sentence.match(/[\p{L}\p{N}’'-]+/gu) || [])
+      .map(word => word.toLowerCase());
+
+    for (let size = 2; size <= 3; size++) {
+      for (let i = 0; i <= tokens.length - size; i++) {
+        const phraseWords = tokens.slice(i, i + size);
+
+        // Ignore phrases made entirely of trivial words.
+        if (!phraseWords.some(word =>
+          word.length > 2 && !stopWords.has(word)
+        )) continue;
+
+        const phrase = phraseWords.join(" ");
+        frequencies.set(phrase, (frequencies.get(phrase) || 0) + 1);
+      }
+    }
+  });
+
+  return [...frequencies.entries()]
+    .filter(([, count]) => count > 1)
+    .sort((a, b) =>
+      b[1] - a[1] ||
+      b[0].split(" ").length - a[0].split(" ").length
+    )
+    .slice(0, 3);
+}
+
+function findContrastMarkers(text) {
+  const markers = [
+    "rather than",
+    "although",
+    "however",
+    "whereas",
+    "instead",
+    "but"
+  ];
+
+  return markers.filter(marker => {
+    const pattern = marker.split(" ").join("\\s+");
+    return new RegExp(`\\b${pattern}\\b`, "i").test(text);
+  });
+}
+  
   function analyseFragment(text) {
     const clean = text.trim().replace(/\s+/g, " ");
 
