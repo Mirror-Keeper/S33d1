@@ -19,7 +19,7 @@ system, or server process.
 - **Existing functionality**
   - Public fragments
   - Reflection engine
-- **Conceptual framework** — Living Systems Block.
+- **002 — The Living Systems Block** — A conceptual framework for examining interconnected systems through participation, reflection, and revision. Not yet implemented as a separate feature.
 - **Future concept** — [00II Temple](docs/00II-temple.md), an exploratory concept that is not part of existing functionality.
 
 ## Preview locally
