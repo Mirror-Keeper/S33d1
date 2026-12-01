@@ -21,6 +21,7 @@ system, or server process.
   - Reflection engine
 - **002 — The Living Systems Block** — A conceptual framework for examining interconnected systems through participation, reflection, and revision. Not yet implemented as a separate feature.
 - **003 — The Reflection Engine** — A framework for observing submitted language and offering reflection without defining the contributor. Existing functionality is limited to local excerpt reflection and rule-based lexical observations.
+- **004 — The Interactive Reflection System** — Stage A is implemented and verified: local repeated-word, repeated-phrase, and lexical contrast-marker observations. See [Building Block 004](docs/004-interactive-reflection-system.md). Future capabilities remain proposals.
 - **Future concept** — [00II Temple](docs/00II-temple.md), an exploratory concept that is not part of existing functionality.
 
 ## Preview locally
