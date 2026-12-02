@@ -12,6 +12,7 @@ const submitButton = form.querySelector("button[type='submit']");
 const supabaseUrl = document.documentElement.dataset.supabaseUrl;
 const supabaseKey = document.documentElement.dataset.supabaseAnonKey;
 let loadedPublicFragments = [];
+let publicFragmentsLoadState = "loading";
 
 function reflectOn(text) {
   const trimmed = text.trim().replace(/\s+/g, " ");
@@ -31,6 +32,15 @@ function escapeText(text) {
 function renderLanguageConnections() {
   if (!languageConnections) return;
   languageConnections.replaceChildren();
+
+  if (publicFragmentsLoadState !== "loaded") {
+    const message = document.createElement("p");
+    message.textContent = publicFragmentsLoadState === "loading"
+      ? "Language connections are loading with the public fragments…"
+      : "Language connections are unavailable because public fragments could not be loaded.";
+    languageConnections.append(message);
+    return;
+  }
 
   const note = document.createElement("p");
   note.className = "section-note";
@@ -83,12 +93,15 @@ function renderLanguageConnections() {
 async function loadPublicFragments() {
   if (!supabaseUrl || !supabaseKey) {
     loadedPublicFragments = [];
+    publicFragmentsLoadState = "unavailable";
     publicWallStatus.textContent = "The public fragment wall is unavailable until Supabase is configured. Local reflection is still available.";
     publicFragments.replaceChildren();
     renderLanguageConnections();
     return;
   }
 
+  publicFragmentsLoadState = "loading";
+  renderLanguageConnections();
   publicWallStatus.textContent = "Loading public fragments…";
   publicFragments.replaceChildren();
 
@@ -113,6 +126,7 @@ async function loadPublicFragments() {
 
     // Keep only this fetched snapshot in memory; no browser storage is used.
     loadedPublicFragments = fragments.slice(0, 50);
+    publicFragmentsLoadState = "loaded";
     if (loadedPublicFragments.length === 0) {
       publicWallStatus.textContent = "No public fragments yet. You can be the first to share one.";
       renderLanguageConnections();
@@ -145,6 +159,7 @@ async function loadPublicFragments() {
     renderLanguageConnections();
   } catch (error) {
     loadedPublicFragments = [];
+    publicFragmentsLoadState = "unavailable";
     publicWallStatus.textContent = "The public fragments could not be loaded. Please try again later.";
     renderLanguageConnections();
   }
