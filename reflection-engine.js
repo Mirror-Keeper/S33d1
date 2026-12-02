@@ -10,58 +10,136 @@
     "it's", "our", "out", "all", "one"
   ]);
 
-  function findRepeatedPhrases(sentences) {
-  const frequencies = new Map();
+  const MAX_CROSS_FRAGMENT_RESULTS = 5;
+  const MAX_ANALYSED_FRAGMENTS = 50;
 
-  sentences.forEach(sentence => {
-    const tokens = (sentence.match(/[\p{L}\p{N}’'-]+/gu) || [])
+  function tokenize(text) {
+    return (text.match(/[\p{L}\p{N}’'-]+/gu) || [])
       .map(word => word.toLowerCase());
+  }
 
-    for (let size = 2; size <= 3; size++) {
-      for (let i = 0; i <= tokens.length - size; i++) {
-        const phraseWords = tokens.slice(i, i + size);
+  function isContentWord(word) {
+    return word.length > 2 && !stopWords.has(word);
+  }
 
-        // Ignore phrases made entirely of trivial words.
-        if (!phraseWords.some(word =>
-          word.length > 2 && !stopWords.has(word)
-        )) continue;
+  function isEligiblePhrase(words) {
+    return words.some(isContentWord);
+  }
 
-        const phrase = phraseWords.join(" ");
-        frequencies.set(phrase, (frequencies.get(phrase) || 0) + 1);
+  function findRepeatedPhrases(sentences) {
+    const frequencies = new Map();
+
+    sentences.forEach(sentence => {
+      const tokens = tokenize(sentence);
+
+      for (let size = 2; size <= 3; size++) {
+        for (let i = 0; i <= tokens.length - size; i++) {
+          const phraseWords = tokens.slice(i, i + size);
+          if (!isEligiblePhrase(phraseWords)) continue;
+
+          const phrase = phraseWords.join(" ");
+          frequencies.set(phrase, (frequencies.get(phrase) || 0) + 1);
+        }
       }
-    }
-  });
+    });
 
-  return [...frequencies.entries()]
-    .filter(([, count]) => count > 1)
-    .sort((a, b) =>
-      b[1] - a[1] ||
-      b[0].split(" ").length - a[0].split(" ").length
-    )
-    .slice(0, 3);
-}
+    return [...frequencies.entries()]
+      .filter(([, count]) => count > 1)
+      .sort((a, b) =>
+        b[1] - a[1] ||
+        b[0].split(" ").length - a[0].split(" ").length
+      )
+      .slice(0, 3);
+  }
 
-function findContrastMarkers(text) {
-  const markers = [
-    "rather than",
-    "although",
-    "however",
-    "whereas",
-    "instead",
-    "but"
-  ];
+  function findContrastMarkers(text) {
+    const markers = [
+      "rather than",
+      "although",
+      "however",
+      "whereas",
+      "instead",
+      "but"
+    ];
 
-  return markers.filter(marker => {
-    const pattern = marker.split(" ").join("\\s+");
-    return new RegExp(`\\b${pattern}\\b`, "i").test(text);
-  });
-}
-  
+    return markers.filter(marker => {
+      const pattern = marker.split(" ").join("\\s+");
+      return new RegExp(`\\b${pattern}\\b`, "i").test(text);
+    });
+  }
+
+  function analyseCrossFragmentConnections(fragments) {
+    const wordFragments = new Map();
+    const phraseFragments = new Map();
+    const seenIds = new Set();
+    const fragmentRefs = [];
+
+    (Array.isArray(fragments) ? fragments : [])
+      .slice(0, MAX_ANALYSED_FRAGMENTS)
+      .forEach((fragment, index) => {
+        if (!fragment || (typeof fragment.id !== "string" && typeof fragment.id !== "number")) return;
+
+        const idKey = `${typeof fragment.id}:${fragment.id}`;
+        if (seenIds.has(idKey) || typeof fragment.body !== "string") return;
+        seenIds.add(idKey);
+
+        const reference = `Loaded fragment ${index + 1}`;
+        fragmentRefs.push(reference);
+        const clean = fragment.body.trim().replace(/\s+/g, " ");
+        const words = tokenize(clean);
+
+        // A Set makes repeated occurrences within one fragment count only once.
+        const contentWords = new Set(words.filter(isContentWord));
+        contentWords.forEach(word => {
+          if (!wordFragments.has(word)) wordFragments.set(word, new Set());
+          wordFragments.get(word).add(reference);
+        });
+
+        // Match Stage A: overlapping 2–3 token windows, sentence-local, with
+        // at least one token longer than two characters outside the stop list.
+        const sentences = clean
+          .split(/[.!?]+/)
+          .filter(part => part.trim().length > 0);
+        const phrasesInFragment = new Set();
+        sentences.forEach(sentence => {
+          const tokens = tokenize(sentence);
+          for (let size = 2; size <= 3; size++) {
+            for (let i = 0; i <= tokens.length - size; i++) {
+              const phraseWords = tokens.slice(i, i + size);
+              if (isEligiblePhrase(phraseWords)) {
+                phrasesInFragment.add(phraseWords.join(" "));
+              }
+            }
+          }
+        });
+
+        // A fragment contributes at most once to each phrase connection.
+        phrasesInFragment.forEach(phrase => {
+          if (!phraseFragments.has(phrase)) phraseFragments.set(phrase, new Set());
+          phraseFragments.get(phrase).add(reference);
+        });
+      });
+
+    const byText = (a, b) => a.value.localeCompare(b.value);
+    const sharedWords = [...wordFragments.entries()]
+      .filter(([, refs]) => refs.size >= 2)
+      .map(([value, refs]) => ({ type: "word", value, fragmentRefs: [...refs] }))
+      .sort(byText)
+      .slice(0, MAX_CROSS_FRAGMENT_RESULTS);
+    const repeatedPhrases = [...phraseFragments.entries()]
+      .filter(([, refs]) => refs.size >= 2)
+      .map(([value, refs]) => ({ type: "phrase", value, fragmentRefs: [...refs] }))
+      .sort(byText)
+      .slice(0, MAX_CROSS_FRAGMENT_RESULTS);
+
+    return { sharedWords, repeatedPhrases };
+  }
+
   function analyseFragment(text) {
     const clean = text.trim().replace(/\s+/g, " ");
 
-    const words = clean.match(/[\p{L}\p{N}’'-]+/gu) || [];
-    const lowerWords = words.map(word => word.toLowerCase());
+    const words = tokenize(clean);
+    const lowerWords = words;
 
     const sentences = clean
       .split(/[.!?]+/)
@@ -118,7 +196,7 @@ function findContrastMarkers(text) {
     const frequencies = new Map();
 
     lowerWords.forEach(word => {
-      if (word.length > 2 && !stopWords.has(word)) {
+      if (isContentWord(word)) {
         frequencies.set(word, (frequencies.get(word) || 0) + 1);
       }
     });
@@ -139,24 +217,24 @@ function findContrastMarkers(text) {
       observations.push("No repeated content words were detected by this simple check.");
     }
 
-const repeatedPhrases = findRepeatedPhrases(sentences);
+    const repeatedPhrases = findRepeatedPhrases(sentences);
 
-if (repeatedPhrases.length > 0) {
-  observations.push(
-    `Repeated phrases: ${repeatedPhrases
-      .map(([phrase, count]) => `${phrase} (${count})`)
-      .join(", ")}.`
-  );
-}
+    if (repeatedPhrases.length > 0) {
+      observations.push(
+        `Repeated phrases: ${repeatedPhrases
+          .map(([phrase, count]) => `${phrase} (${count})`)
+          .join(", ")}.`
+      );
+    }
 
-const contrastMarkers = findContrastMarkers(clean);
+    const contrastMarkers = findContrastMarkers(clean);
 
-if (contrastMarkers.length > 0) {
-  observations.push(
-    `Explicit contrast markers: ${contrastMarkers.join(", ")}.`
-  );
-}
-    
+    if (contrastMarkers.length > 0) {
+      observations.push(
+        `Explicit contrast markers: ${contrastMarkers.join(", ")}.`
+      );
+    }
+
     if (firstPerson === 0 && secondPerson === 0) {
       observations.push(
         "No first-person or second-person pronouns were detected."
@@ -171,6 +249,8 @@ if (contrastMarkers.length > 0) {
 
     return { observations, prompts };
   }
+
+  window.analyseCrossFragmentConnections = analyseCrossFragmentConnections;
 
   window.renderLanguageProfile = function (text) {
     const container = document.querySelector("#language-profile");
