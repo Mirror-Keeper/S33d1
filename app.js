@@ -56,7 +56,17 @@ function renderLanguageConnections() {
     return;
   }
 
-  const results = analyzer(loadedPublicFragments);
+  let results;
+  try {
+    results = analyzer(loadedPublicFragments);
+  } catch {
+    languageConnections.replaceChildren();
+    const message = document.createElement("p");
+    message.textContent = "Language connections are unavailable.";
+    languageConnections.append(message);
+    return;
+  }
+
   let resultCount = 0;
 
   [
