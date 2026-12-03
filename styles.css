@@ -29,7 +29,8 @@ label,
 h2,
 button,
 .section-note,
-#character-count {
+#character-count,
+#language-connections-heading {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -135,6 +136,32 @@ blockquote {
 }
 
 .fragment:first-child { padding-top: 0; }
+
+#language-connections-disclosure > summary {
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+#language-connections-disclosure > summary:focus-visible {
+  outline: 2px solid var(--moss);
+  outline-offset: 4px;
+}
+
+#language-connections h3 {
+  margin: 20px 0 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.9rem;
+}
+
+#language-connections ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+}
 
 @media (max-width: 520px) {
   main { width: min(100% - 28px, 680px); padding-top: 36px; }

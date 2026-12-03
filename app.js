@@ -6,10 +6,13 @@ const reflection = document.querySelector("#reflection");
 const retainedList = document.querySelector("#retained-list");
 const publicFragments = document.querySelector("#public-fragments");
 const publicWallStatus = document.querySelector("#public-wall-status");
+const languageConnections = document.querySelector("#language-connections");
 const submitButton = form.querySelector("button[type='submit']");
 
 const supabaseUrl = document.documentElement.dataset.supabaseUrl;
 const supabaseKey = document.documentElement.dataset.supabaseAnonKey;
+let loadedPublicFragments = [];
+let publicFragmentsLoadState = "loading";
 
 function reflectOn(text) {
   const trimmed = text.trim().replace(/\s+/g, " ");
@@ -26,13 +29,89 @@ function escapeText(text) {
   return node.innerHTML;
 }
 
-async function loadPublicFragments() {
-  if (!supabaseUrl || !supabaseKey) {
-    publicWallStatus.textContent = "The public fragment wall is unavailable until Supabase is configured. Local reflection is still available.";
-    publicFragments.replaceChildren();
+function renderLanguageConnections() {
+  if (!languageConnections) return;
+  languageConnections.replaceChildren();
+
+  if (publicFragmentsLoadState !== "loaded") {
+    const message = document.createElement("p");
+    message.textContent = publicFragmentsLoadState === "loading"
+      ? "Language connections are loading with the public fragments…"
+      : "Language connections are unavailable because public fragments could not be loaded.";
+    languageConnections.append(message);
     return;
   }
 
+  const note = document.createElement("p");
+  note.className = "section-note";
+  note.textContent =
+    "These temporary observations describe language overlap in the newest 50 loaded public fragments, not shared meaning, identity, authorship, or intention.";
+  languageConnections.append(note);
+
+  const analyzer = window.analyseCrossFragmentConnections;
+  if (!analyzer) {
+    const message = document.createElement("p");
+    message.textContent = "Language connections are unavailable.";
+    languageConnections.append(message);
+    return;
+  }
+
+  let results;
+  try {
+    results = analyzer(loadedPublicFragments);
+  } catch {
+    languageConnections.replaceChildren();
+    const message = document.createElement("p");
+    message.textContent = "Language connections are unavailable.";
+    languageConnections.append(message);
+    return;
+  }
+
+  let resultCount = 0;
+
+  [
+    { key: "sharedWords", heading: "Shared content words" },
+    { key: "repeatedPhrases", heading: "Exact repeated phrases" }
+  ].forEach(group => {
+    const observations = results[group.key];
+    if (!observations.length) return;
+
+    const heading = document.createElement("h3");
+    heading.textContent = group.heading;
+    languageConnections.append(heading);
+
+    const list = document.createElement("ul");
+    observations.forEach(observation => {
+      const item = document.createElement("li");
+      const refs = observation.fragmentRefs.join(", ");
+      item.textContent = group.key === "sharedWords"
+        ? `“${observation.value}” appears in ${refs}.`
+        : `“${observation.value}” appears as an exact phrase in ${refs}.`;
+      list.append(item);
+      resultCount += 1;
+    });
+    languageConnections.append(list);
+  });
+
+  if (resultCount === 0) {
+    const message = document.createElement("p");
+    message.textContent = "No shared content words or exact repeated phrases were detected across distinct loaded fragments.";
+    languageConnections.append(message);
+  }
+}
+
+async function loadPublicFragments() {
+  if (!supabaseUrl || !supabaseKey) {
+    loadedPublicFragments = [];
+    publicFragmentsLoadState = "unavailable";
+    publicWallStatus.textContent = "The public fragment wall is unavailable until Supabase is configured. Local reflection is still available.";
+    publicFragments.replaceChildren();
+    renderLanguageConnections();
+    return;
+  }
+
+  publicFragmentsLoadState = "loading";
+  renderLanguageConnections();
   publicWallStatus.textContent = "Loading public fragments…";
   publicFragments.replaceChildren();
 
@@ -55,12 +134,16 @@ async function loadPublicFragments() {
     const fragments = await response.json();
     if (!Array.isArray(fragments)) throw new Error("Unexpected fragments response");
 
-    if (fragments.length === 0) {
+    // Keep only this fetched snapshot in memory; no browser storage is used.
+    loadedPublicFragments = fragments.slice(0, 50);
+    publicFragmentsLoadState = "loaded";
+    if (loadedPublicFragments.length === 0) {
       publicWallStatus.textContent = "No public fragments yet. You can be the first to share one.";
+      renderLanguageConnections();
       return;
     }
 
-    const fragmentElements = fragments.map((item) => {
+    const fragmentElements = loadedPublicFragments.map((item) => {
       const article = document.createElement("article");
       article.className = "fragment";
 
@@ -82,9 +165,13 @@ async function loadPublicFragments() {
     });
 
     publicFragments.replaceChildren(...fragmentElements);
-    publicWallStatus.textContent = `Showing ${fragments.length} public fragment${fragments.length === 1 ? "" : "s"}.`;
+    publicWallStatus.textContent = `Showing ${loadedPublicFragments.length} public fragment${loadedPublicFragments.length === 1 ? "" : "s"}.`;
+    renderLanguageConnections();
   } catch (error) {
+    loadedPublicFragments = [];
+    publicFragmentsLoadState = "unavailable";
     publicWallStatus.textContent = "The public fragments could not be loaded. Please try again later.";
+    renderLanguageConnections();
   }
 }
 
@@ -104,9 +191,9 @@ form.addEventListener("submit", async (event) => {
   }
 
   reflection.innerHTML = escapeText(reflectOn(body));
-if (window.renderLanguageProfile) {
-  window.renderLanguageProfile(body);
-}
+  if (window.renderLanguageProfile) {
+    window.renderLanguageProfile(body);
+  }
   if (!supabaseUrl || !supabaseKey) {
     status.textContent = "This reflection is local only; the Supabase connection is not configured.";
     return;

@@ -35,22 +35,30 @@
         <span class="empty">A reflection appears here after you offer a fragment.</span>
       </blockquote>
     </section>
-    
-<section aria-labelledby="language-profile-heading">
-  <h2 id="language-profile-heading">Language observations</h2>
-  <p class="section-note">
-    A description of the expression, not a definition of its author.
-  </p>
 
-  <div id="language-profile" aria-live="polite">
-    <p class="empty">Observations will appear after a fragment is offered.</p>
-  </div>
-</section>
-    
+    <section aria-labelledby="language-profile-heading">
+      <h2 id="language-profile-heading">Language observations</h2>
+      <p class="section-note">
+        A description of the expression, not a definition of its author.
+      </p>
+      <div id="language-profile" aria-live="polite">
+        <p class="empty">Observations will appear after a fragment is offered.</p>
+      </div>
+    </section>
+
     <section aria-labelledby="public-fragments-heading">
       <h2 id="public-fragments-heading">Public fragments</h2>
       <p id="public-wall-status"></p>
       <div id="public-fragments"></div>
+    </section>
+
+    <section aria-labelledby="language-connections-heading">
+      <details id="language-connections-disclosure">
+        <summary id="language-connections-heading">Language connections</summary>
+        <div id="language-connections" aria-live="polite">
+          <p class="section-note">Connections are calculated locally from the currently loaded public fragments.</p>
+        </div>
+      </details>
     </section>
 
     <section aria-labelledby="retained-heading">
@@ -65,6 +73,6 @@
   </main>
 
   <script src="reflection-engine.js"></script>
-<script src="app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Building Block 004 — The Interactive Reflection System
 
-**Status: Stage A implemented and verified. Future extensions remain proposals.**
+**Status: Stage A implemented and verified; Stage B cross-fragment exploration implemented. Future extensions remain proposals.**
 
 ## Working principle
 
@@ -104,7 +104,7 @@ Stage A analysis is deterministic and local to the browser.
   apostrophes and hyphens.
 - Sentence fragments are estimated by splitting on `.`, `!`, and `?`.
 - The engine builds observations and prompts in `reflection-engine.js`.
-- The renderer iterates through the returned observation array and renders each
+- The renderer iterates over the returned observation array and renders each
   entry.
 - Stage A adds no API, database write, profile, score, ranking, or external model.
 
@@ -139,7 +139,7 @@ verify intended meaning or rhetorical purpose.
 - The eligibility rule can include mixed phrases with a qualifying meaningful
   token; it does not determine whether the whole phrase is meaningful.
 - Sentence-fragment splitting is a simple punctuation-based estimate, not
-grammatical sentence parsing.
+  grammatical sentence parsing.
 
 ### Contrast-marker detection
 
@@ -190,4 +190,84 @@ The following are proposals, not verified or implemented Stage A functionality:
 - Persistent pattern storage or longitudinal profiling.
 
 Any future work requires separate proposal and implementation. It must preserve
+the working principle: **Transparent fluidity, without creating weighted structure.**
+
+## 7. Stage B — cross-fragment exploration
+
+Stage B adds an optional, initially collapsed **Language connections** section.
+It describes two kinds of lexical overlap in the public fragments already loaded
+by the page. It does not change the existing single-fragment reflection,
+submission, or public sharing behavior.
+
+### Shared content words
+
+- Tokens are lowercased with the same Unicode tokenization used by Stage A.
+- A content word must be longer than two characters and absent from the
+  existing stop-word list.
+- A word contributes at most once per fragment, regardless of how often it
+  occurs within that fragment.
+- A connection is returned only when the word appears in at least two distinct
+  fragment IDs.
+
+### Exact repeated 2–3 word phrases
+
+- Phrase matching uses overlapping 2-token and 3-token windows within the
+  sentence fragments estimated by splitting on `.`, `!`, and `?`, as in Stage A.
+- A phrase is eligible when at least one token is longer than two characters
+  and is not in the Stage A stop-word list. Mixed phrases otherwise retain
+  Stage A eligibility.
+- Phrase tokens are lowercased, and exact normalized token sequences must
+  match. No semantic or fuzzy matching is performed.
+- A phrase contributes at most once per fragment. A connection is returned
+  only when it occurs in at least two distinct fragment IDs; repeated windows
+  within one fragment cannot create a cross-fragment match.
+
+### Scope, references, and presentation
+
+- Analysis uses only the newest 50 public fragments in the page's existing
+  fetch. No additional database or network request is made for comparison.
+- The fetched fragment array and derived observations are held in JavaScript
+  memory only. They are not written to local/session storage, cookies, or a
+  database, and disappear when the page is left or refreshed.
+- Results are limited to at most five shared words and five phrases, in
+  alphabetical order. This is a display bound, not a score, ranking, or
+  assessment of importance.
+- Each observation includes temporary references such as “Loaded fragment 2”
+  and “Loaded fragment 5”. These refer only to positions in the currently
+  loaded response and are not author identities or permanent identifiers.
+- The section discloses that analysis covers the newest 50 loaded public
+  fragments. “No connections detected” applies only to that loaded set.
+- Observations describe lexical overlap only. They do not establish shared
+  meaning, identity, authorship, influence, intention, agreement, or importance.
+
+The analyzer is a separate deterministic function in `reflection-engine.js`.
+It returns evidence-bearing observation data and does not manipulate the DOM.
+The application renders the results with text nodes in the optional section.
+
+## 8. Stage B limitations
+
+- A matching word or phrase may be common or coincidental; matching does not
+  establish a meaningful relationship or copying.
+- Different uses of the same word may have unrelated meanings.
+- Exact matching does not account for synonyms, morphology, translation,
+  punctuation differences inside tokens, or semantic similarity.
+- The 50-fragment limit means older public fragments are outside the comparison.
+- Fragment references are positional and transient; a later load can change
+  their numbers.
+- Stop-word and punctuation-based sentence rules are intentionally simple.
+
+Stage B remains local, bounded, and descriptive. It introduces no scores,
+rankings, profiles, persistent histories, external AI, infrastructure, or
+Supabase/database changes.
+
+## 9. Stage B verification status
+
+The Stage B implementation is intended to preserve all Stage A observations,
+prompts, reflection, and public submission behavior. Focused verification should
+confirm that repeated tokens within one fragment do not count as cross-fragment
+matches; matches require distinct IDs; phrase eligibility and sentence boundaries
+match Stage A; output is bounded and explainable; the disclosure is collapsed by
+default; and no comparison-specific request or persistent storage is introduced.
+
+Any future work requires separate proposal and authorization. It must preserve
 the working principle: **Transparent fluidity, without creating weighted structure.**
