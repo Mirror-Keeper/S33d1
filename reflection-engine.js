@@ -71,6 +71,7 @@
   function analyseCrossFragmentConnections(fragments) {
     const wordFragments = new Map();
     const phraseFragments = new Map();
+    const fragmentIndexesByReference = new Map();
     const seenIds = new Set();
     const fragmentRefs = [];
 
@@ -85,6 +86,7 @@
 
         const reference = `Loaded fragment ${index + 1}`;
         fragmentRefs.push(reference);
+        fragmentIndexesByReference.set(reference, index);
         const clean = fragment.body.trim().replace(/\s+/g, " ");
         const words = tokenize(clean);
 
@@ -132,7 +134,68 @@
       .sort(byText)
       .slice(0, MAX_CROSS_FRAGMENT_RESULTS);
 
-    return { sharedWords, repeatedPhrases };
+    const connectedReferences = new Set(
+      [...sharedWords, ...repeatedPhrases]
+        .flatMap(connection => connection.fragmentRefs)
+    );
+    const indexesByReference = {};
+    connectedReferences.forEach(reference => {
+      indexesByReference[reference] = fragmentIndexesByReference.get(reference);
+    });
+
+    return {
+      sharedWords,
+      repeatedPhrases,
+      fragmentIndexesByReference: indexesByReference
+    };
+  }
+
+  function containsTokenSequence(tokens, sequence) {
+    for (let start = 0; start <= tokens.length - sequence.length; start++) {
+      if (sequence.every((token, offset) => tokens[start + offset] === token)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function findConnectionContexts(text, type, value) {
+    if (typeof text !== "string" || typeof value !== "string") {
+      throw new TypeError("Context extraction requires text and a connection value.");
+    }
+
+    if (type !== "word" && type !== "phrase") {
+      throw new TypeError("Context extraction requires a word or phrase connection.");
+    }
+
+    const connectionTokens = tokenize(value);
+    if (
+      (type === "word" && connectionTokens.length !== 1) ||
+      (type === "phrase" && (connectionTokens.length < 2 || connectionTokens.length > 3))
+    ) {
+      throw new TypeError("The connection value does not match its connection type.");
+    }
+
+    const contexts = [];
+    const sentenceBoundaries = /[.!?]+/g;
+    let sentenceStart = 0;
+    let boundary;
+
+    while ((boundary = sentenceBoundaries.exec(text)) !== null) {
+      const sentenceTokens = tokenize(text.slice(sentenceStart, boundary.index));
+      if (containsTokenSequence(sentenceTokens, connectionTokens)) {
+        contexts.push(text.slice(sentenceStart, sentenceBoundaries.lastIndex));
+      }
+      sentenceStart = sentenceBoundaries.lastIndex;
+    }
+
+    const finalSentence = text.slice(sentenceStart);
+    if (containsTokenSequence(tokenize(finalSentence), connectionTokens)) {
+      contexts.push(finalSentence);
+    }
+
+    return contexts;
   }
 
   function analyseFragment(text) {
@@ -251,6 +314,7 @@
   }
 
   window.analyseCrossFragmentConnections = analyseCrossFragmentConnections;
+  window.findConnectionContexts = findConnectionContexts;
 
   window.renderLanguageProfile = function (text) {
     const container = document.querySelector("#language-profile");
