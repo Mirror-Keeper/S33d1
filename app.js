@@ -13,6 +13,7 @@ const supabaseUrl = document.documentElement.dataset.supabaseUrl;
 const supabaseKey = document.documentElement.dataset.supabaseAnonKey;
 let loadedPublicFragments = [];
 let publicFragmentsLoadState = "loading";
+let selectedConnection = null;
 
 function reflectOn(text) {
   const trimmed = text.trim().replace(/\s+/g, " ");
@@ -29,11 +30,93 @@ function escapeText(text) {
   return node.innerHTML;
 }
 
+function renderConnectionContext(observation, headingText, results) {
+  const heading = document.createElement("h3");
+  heading.className = "connection-context-heading";
+  heading.tabIndex = -1;
+  heading.textContent = `${headingText}: “${observation.value}”`;
+  languageConnections.append(heading);
+
+  const method = document.createElement("p");
+  method.className = "section-note";
+  method.textContent =
+    "Matching uses case-insensitive Unicode letter/number tokens, including apostrophes and hyphens. Words match whole tokens; phrases match exact consecutive 2–3-token sequences within sentence segments split at periods, exclamation marks, or question marks. This is lexical matching, not interpretation.";
+  languageConnections.append(method);
+
+  const passagesHeading = document.createElement("h4");
+  passagesHeading.className = "connection-passages-heading";
+  passagesHeading.textContent = "Original matching passages";
+  languageConnections.append(passagesHeading);
+
+  const groups = document.createElement("div");
+  groups.className = "connection-context-groups";
+
+  observation.fragmentRefs.forEach(reference => {
+    const group = document.createElement("section");
+    group.className = "connection-context-group";
+
+    const groupHeading = document.createElement("h4");
+    groupHeading.textContent = reference;
+    group.append(groupHeading);
+
+    const index = results.fragmentIndexesByReference[reference];
+    const fragment = loadedPublicFragments[index];
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      !fragment ||
+      typeof fragment.body !== "string"
+    ) {
+      const message = document.createElement("p");
+      message.textContent = "Original context is unavailable for this loaded fragment.";
+      group.append(message);
+      groups.append(group);
+      return;
+    }
+
+    const passages = window.findConnectionContexts(
+      fragment.body,
+      observation.type,
+      observation.value
+    );
+    if (passages.length === 0) {
+      const message = document.createElement("p");
+      message.textContent = "No matching original sentence context is available.";
+      group.append(message);
+    } else {
+      passages.forEach(passage => {
+        const paragraph = document.createElement("p");
+        paragraph.className = "connection-passage";
+        paragraph.textContent = passage;
+        group.append(paragraph);
+      });
+    }
+
+    groups.append(group);
+  });
+
+  languageConnections.append(groups);
+
+  const backButton = document.createElement("button");
+  backButton.type = "button";
+  backButton.className = "back-to-connections";
+  backButton.textContent = "Back to connections";
+  backButton.addEventListener("click", () => {
+    selectedConnection = null;
+    renderLanguageConnections();
+    const firstChoice = languageConnections.querySelector(".connection-choice");
+    if (firstChoice) firstChoice.focus();
+  });
+  languageConnections.append(backButton);
+  heading.focus();
+}
+
 function renderLanguageConnections() {
   if (!languageConnections) return;
   languageConnections.replaceChildren();
 
   if (publicFragmentsLoadState !== "loaded") {
+    selectedConnection = null;
     const message = document.createElement("p");
     message.textContent = publicFragmentsLoadState === "loading"
       ? "Language connections are loading with the public fragments…"
@@ -50,6 +133,7 @@ function renderLanguageConnections() {
 
   const analyzer = window.analyseCrossFragmentConnections;
   if (!analyzer) {
+    selectedConnection = null;
     const message = document.createElement("p");
     message.textContent = "Language connections are unavailable.";
     languageConnections.append(message);
@@ -60,6 +144,7 @@ function renderLanguageConnections() {
   try {
     results = analyzer(loadedPublicFragments);
   } catch {
+    selectedConnection = null;
     languageConnections.replaceChildren();
     const message = document.createElement("p");
     message.textContent = "Language connections are unavailable.";
@@ -67,12 +152,26 @@ function renderLanguageConnections() {
     return;
   }
 
-  let resultCount = 0;
-
-  [
+  const groups = [
     { key: "sharedWords", heading: "Shared content words" },
     { key: "repeatedPhrases", heading: "Exact repeated phrases" }
-  ].forEach(group => {
+  ];
+
+  if (selectedConnection) {
+    const group = groups.find(item => item.key === selectedConnection.groupKey);
+    const observation = group &&
+      results[group.key].find(item => item.value === selectedConnection.value);
+    if (observation) {
+      renderConnectionContext(observation, group.heading, results);
+      return;
+    }
+    selectedConnection = null;
+    languageConnections.replaceChildren(note);
+  }
+
+  let resultCount = 0;
+
+  groups.forEach(group => {
     const observations = results[group.key];
     if (!observations.length) return;
 
@@ -83,10 +182,21 @@ function renderLanguageConnections() {
     const list = document.createElement("ul");
     observations.forEach(observation => {
       const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "connection-choice";
       const refs = observation.fragmentRefs.join(", ");
-      item.textContent = group.key === "sharedWords"
+      button.textContent = group.key === "sharedWords"
         ? `“${observation.value}” appears in ${refs}.`
         : `“${observation.value}” appears as an exact phrase in ${refs}.`;
+      button.addEventListener("click", () => {
+        selectedConnection = {
+          groupKey: group.key,
+          value: observation.value
+        };
+        renderLanguageConnections();
+      });
+      item.append(button);
       list.append(item);
       resultCount += 1;
     });
@@ -101,6 +211,8 @@ function renderLanguageConnections() {
 }
 
 async function loadPublicFragments() {
+  selectedConnection = null;
+
   if (!supabaseUrl || !supabaseKey) {
     loadedPublicFragments = [];
     publicFragmentsLoadState = "unavailable";
